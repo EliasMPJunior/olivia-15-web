@@ -89,20 +89,24 @@ class PortalTests(TestCase):
         self.assertEqual(self.client.get(reverse('admin:guest_attendance', args=[self.own.pk])).status_code, 405)
         self.assertEqual(self.client.get(reverse('admin:own_attendance')).status_code, 405)
 
-    def test_self_and_guest_responses_are_independent(self):
+    def test_confirmation_is_closed_and_only_unconfirming_is_allowed(self):
         self.login()
         self.client.post(reverse('admin:own_attendance'), {'attendance': 'yes'})
+        self.client.post(reverse('admin:guest_attendance', args=[self.own.pk]), {'attendance': 'yes'})
+        self.alice.refresh_from_db(); self.own.refresh_from_db()
+        self.assertEqual(self.alice.attendance, Attendance.PENDING)
+        self.assertEqual(self.own.attendance, Attendance.PENDING)
+        r = self.client.get('/admin/')
+        self.assertContains(r, 'value="yes" disabled')
+        # Already-confirmed people can still be unconfirmed, but not confirmed again.
+        Guest.objects.filter(pk=self.own.pk).update(attendance=Attendance.YES)
+        User.objects.filter(pk=self.alice.pk).update(attendance=Attendance.YES)
+        self.client.post(reverse('admin:own_attendance'), {'attendance': 'no'})
         self.client.post(reverse('admin:guest_attendance', args=[self.own.pk]), {'attendance': 'no'})
         self.alice.refresh_from_db(); self.own.refresh_from_db()
-        self.assertEqual(self.alice.attendance, Attendance.YES)
+        self.assertEqual(self.alice.attendance, Attendance.NO)
         self.assertEqual(self.own.attendance, Attendance.NO)
-        self.assertIsNotNone(self.alice.attendance_updated_at)
-        self.assertIsNotNone(self.own.attendance_updated_at)
-        r = self.client.get('/admin/')
-        self.assertEqual(r.context['total_people'], 2)
-        self.assertEqual(r.context['confirmed_people'], 1)
-        self.assertEqual(r.context['pending_people'], 0)
-        self.client.post(reverse('admin:own_attendance'), {'attendance': 'no'})
+        self.client.post(reverse('admin:own_attendance'), {'attendance': 'yes'})
         self.alice.refresh_from_db()
         self.assertEqual(self.alice.attendance, Attendance.NO)
 
@@ -417,3 +421,24 @@ class AccountActivationTests(TestCase):
             self.assertNotIn('_auth_user_id', self.client.session)
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
+
+
+class InitialConfirmationMigrationTests(TestCase):
+    def test_confirms_only_the_requested_families(self):
+        import importlib
+        from django.apps import apps as global_apps
+        migration = importlib.import_module('guests.migrations.0005_confirm_initial_families')
+        U = get_user_model()
+        piu = U.objects.create_user(phone='24999490094', first_name='Thiago (Piu)', password=None)
+        sao = U.objects.create_user(phone='24988164796', first_name='Tia São', password=None)
+        other = U.objects.create_user(phone='24911112222', first_name='Outra', password=None)
+        kids = [Guest.objects.create(family=piu.family, name='Aline'), Guest.objects.create(family=sao.family, name='Zé Maria')]
+        stranger = Guest.objects.create(family=other.family, name='Estranho')
+        migration.confirm(global_apps, None)
+        migration.confirm(global_apps, None)  # idempotent
+        for obj in (piu, sao, *kids):
+            obj.refresh_from_db()
+            self.assertEqual(obj.attendance, Attendance.YES)
+        for obj in (other, stranger):
+            obj.refresh_from_db()
+            self.assertEqual(obj.attendance, Attendance.PENDING)

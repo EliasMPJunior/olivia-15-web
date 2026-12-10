@@ -18,7 +18,7 @@
   <article class="person-card self-card">
     <div class="person-top"><span class="avatar" aria-hidden="true">{{ user.first_name|first|upper }}</span><div class="person-name"><p class="eyebrow">Minha presença</p><h2 id="my-attendance">{{ user.first_name }}</h2><span class="status status-{{ user.attendance }}">{{ user.get_attendance_display }}</span></div><a class="text-link" href="{% url 'admin:profile' %}">Meu perfil</a></div>
     <form method="post" action="{% url 'admin:own_attendance' %}" class="rsvp-form" aria-label="Minha resposta">{% csrf_token %}
-      <button type="submit" name="attendance" value="yes" class="rsvp {% if user.attendance == 'yes' %}selected{% endif %}" aria-pressed="{% if user.attendance == 'yes' %}true{% else %}false{% endif %}"><span aria-hidden="true">✓</span> Vou à festa</button>
+      <button type="submit" name="attendance" value="yes" disabled title="Confirmações encerradas" class="rsvp {% if user.attendance == 'yes' %}selected{% endif %}" aria-pressed="{% if user.attendance == 'yes' %}true{% else %}false{% endif %}"><span aria-hidden="true">✓</span> Vou à festa</button>
       <button type="submit" name="attendance" value="no" class="rsvp {% if user.attendance == 'no' %}selected{% endif %}" aria-pressed="{% if user.attendance == 'no' %}true{% else %}false{% endif %}">Não poderei ir</button>
     </form>
   </article>
@@ -31,7 +31,7 @@
     <article class="person-card">
       <div class="person-top"><span class="avatar" aria-hidden="true">{{ guest.name|first|upper }}</span><div class="person-name"><h3>{{ guest.name }}</h3><span class="status status-{{ guest.attendance }}">{{ guest.get_attendance_display }}</span></div>{% if user.is_superuser %}<a class="text-link" href="{% url 'admin:guests_guest_change' guest.pk %}" aria-label="Editar {{ guest.name }}">Editar</a>{% endif %}</div>
       <form method="post" action="{% url 'admin:guest_attendance' guest.pk %}" class="rsvp-form" aria-label="Presença de {{ guest.name }}">{% csrf_token %}
-        <button type="submit" name="attendance" value="yes" class="rsvp {% if guest.attendance == 'yes' %}selected{% endif %}" aria-pressed="{% if guest.attendance == 'yes' %}true{% else %}false{% endif %}"><span aria-hidden="true">✓</span> Vai à festa</button>
+        <button type="submit" name="attendance" value="yes" disabled title="Confirmações encerradas" class="rsvp {% if guest.attendance == 'yes' %}selected{% endif %}" aria-pressed="{% if guest.attendance == 'yes' %}true{% else %}false{% endif %}"><span aria-hidden="true">✓</span> Vai à festa</button>
         <button type="submit" name="attendance" value="no" class="rsvp {% if guest.attendance == 'no' %}selected{% endif %}" aria-pressed="{% if guest.attendance == 'no' %}true{% else %}false{% endif %}">Não poderá ir</button>
       </form>
     </article>

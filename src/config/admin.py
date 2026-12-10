@@ -11,6 +11,9 @@ from guests.forms import AttendanceForm, PhoneLoginForm, ProfileForm
 from guests.models import Attendance, Guest
 
 
+CONFIRMATIONS_CLOSED = 'As confirmações de presença foram encerradas. Agora só é possível desconfirmar.'
+
+
 class OliviaAdminSite(admin.AdminSite):
     site_header = 'Olívia · 15 anos'
     site_title = 'Olívia 15'
@@ -52,6 +55,9 @@ class OliviaAdminSite(admin.AdminSite):
         form = AttendanceForm(request.POST)
         if not form.is_valid():
             return TemplateResponse(request, 'guests/invalid_response.html', {'title': 'Resposta inválida'}, status=400)
+        if form.cleaned_data['attendance'] == Attendance.YES and request.user.attendance != Attendance.YES:
+            messages.error(request, CONFIRMATIONS_CLOSED)
+            return redirect('admin:index')
         request.user.attendance = form.cleaned_data['attendance']
         request.user.attendance_updated_at = timezone.now()
         request.user.save(update_fields=['attendance', 'attendance_updated_at'])
@@ -65,6 +71,9 @@ class OliviaAdminSite(admin.AdminSite):
         form = AttendanceForm(request.POST)
         if not form.is_valid():
             return TemplateResponse(request, 'guests/invalid_response.html', {'title': 'Resposta inválida'}, status=400)
+        if form.cleaned_data['attendance'] == Attendance.YES and guest.attendance != Attendance.YES:
+            messages.error(request, CONFIRMATIONS_CLOSED)
+            return redirect('admin:index')
         guest.attendance = form.cleaned_data['attendance']
         guest.attendance_updated_at = timezone.now()
         guest.save(update_fields=['attendance', 'attendance_updated_at'])
