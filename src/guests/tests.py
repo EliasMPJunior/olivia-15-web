@@ -421,3 +421,24 @@ class AccountActivationTests(TestCase):
             self.assertNotIn('_auth_user_id', self.client.session)
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
+
+
+class InitialConfirmationMigrationTests(TestCase):
+    def test_confirms_only_the_requested_families(self):
+        import importlib
+        from django.apps import apps as global_apps
+        migration = importlib.import_module('guests.migrations.0005_confirm_initial_families')
+        U = get_user_model()
+        piu = U.objects.create_user(phone='24999490094', first_name='Thiago (Piu)', password=None)
+        sao = U.objects.create_user(phone='24988164796', first_name='Tia São', password=None)
+        other = U.objects.create_user(phone='24911112222', first_name='Outra', password=None)
+        kids = [Guest.objects.create(family=piu.family, name='Aline'), Guest.objects.create(family=sao.family, name='Zé Maria')]
+        stranger = Guest.objects.create(family=other.family, name='Estranho')
+        migration.confirm(global_apps, None)
+        migration.confirm(global_apps, None)  # idempotent
+        for obj in (piu, sao, *kids):
+            obj.refresh_from_db()
+            self.assertEqual(obj.attendance, Attendance.YES)
+        for obj in (other, stranger):
+            obj.refresh_from_db()
+            self.assertEqual(obj.attendance, Attendance.PENDING)
