@@ -70,6 +70,9 @@ h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(28px, 5vw, 
 .rsvp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .rsvp { border: 1px solid #3b5070; border-radius: 9px; background: #0c182c; color: #c3d1e7; font: 500 12px/1.4 var(--font-family-primary); cursor: pointer; padding: 12px 6px; min-height: 46px; }
 .rsvp:hover { background: #243853; }
+.rsvp:disabled { opacity: .55; cursor: not-allowed; }
+.rsvp:disabled:hover { background: #0c182c; }
+.rsvp.selected:disabled:hover { background: #cedcf0; }
 .rsvp.selected { background: #cedcf0; color: #0b172b; border-color: #f1f5ff; }
 .section-heading { display: flex; flex-direction: column; gap: 14px; margin: 32px 0 18px; }
 .section-heading h2 { font: 400 25px Georgia, serif; margin: 0; }

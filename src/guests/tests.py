@@ -89,20 +89,24 @@ class PortalTests(TestCase):
         self.assertEqual(self.client.get(reverse('admin:guest_attendance', args=[self.own.pk])).status_code, 405)
         self.assertEqual(self.client.get(reverse('admin:own_attendance')).status_code, 405)
 
-    def test_self_and_guest_responses_are_independent(self):
+    def test_confirmation_is_closed_and_only_unconfirming_is_allowed(self):
         self.login()
         self.client.post(reverse('admin:own_attendance'), {'attendance': 'yes'})
+        self.client.post(reverse('admin:guest_attendance', args=[self.own.pk]), {'attendance': 'yes'})
+        self.alice.refresh_from_db(); self.own.refresh_from_db()
+        self.assertEqual(self.alice.attendance, Attendance.PENDING)
+        self.assertEqual(self.own.attendance, Attendance.PENDING)
+        r = self.client.get('/admin/')
+        self.assertContains(r, 'value="yes" disabled')
+        # Already-confirmed people can still be unconfirmed, but not confirmed again.
+        Guest.objects.filter(pk=self.own.pk).update(attendance=Attendance.YES)
+        User.objects.filter(pk=self.alice.pk).update(attendance=Attendance.YES)
+        self.client.post(reverse('admin:own_attendance'), {'attendance': 'no'})
         self.client.post(reverse('admin:guest_attendance', args=[self.own.pk]), {'attendance': 'no'})
         self.alice.refresh_from_db(); self.own.refresh_from_db()
-        self.assertEqual(self.alice.attendance, Attendance.YES)
+        self.assertEqual(self.alice.attendance, Attendance.NO)
         self.assertEqual(self.own.attendance, Attendance.NO)
-        self.assertIsNotNone(self.alice.attendance_updated_at)
-        self.assertIsNotNone(self.own.attendance_updated_at)
-        r = self.client.get('/admin/')
-        self.assertEqual(r.context['total_people'], 2)
-        self.assertEqual(r.context['confirmed_people'], 1)
-        self.assertEqual(r.context['pending_people'], 0)
-        self.client.post(reverse('admin:own_attendance'), {'attendance': 'no'})
+        self.client.post(reverse('admin:own_attendance'), {'attendance': 'yes'})
         self.alice.refresh_from_db()
         self.assertEqual(self.alice.attendance, Attendance.NO)
 
